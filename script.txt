@@ -1,0 +1,65 @@
+# Project Plan: Satellite IR Image Super-Resolution & Colorization
+
+## Overview
+Based on the workflow and requirements from the jury, the goal is to build an end-to-end pipeline that takes a 
+single-channel TIR image at 200m resolution and outputs both a high-resolution TIR image at 100m and a colorized 
+RGB image at 100m.
+
+## Workflow Breakdown (Strictly following the Jury's Path)
+1. **Data Source & Preparation:**
+   - Download Landsat 9 Bands: B2, B3, B4 (Visible) and B10 (Thermal IR).
+   - **Branch 1 (RGB Target):** Merge B2, B3, B4 -> Downscale 3.3x to 100m -> Create Patches.
+   - **Branch 2 (SR Target / Colorization Input):** Downscale TIR B10 by 3.3x to 100m -> Create Patches.
+   - **Branch 3 (SR Input):** Downscale TIR B10 by 6.7x to 200m -> Create Patches.
+2. **Model 1: Super-Resolution (SR)**
+   - Input: 200m TIR Patches.
+   - Target: 100m TIR Patches.
+3. **Model 2: IR Colorization**
+   - Input: 100m TIR Patches (from SR model during inference, or Branch 2 during training).
+   - Target: 100m RGB Patches.
+4. **Evaluation:** PSNR, SSIM, FID, visual inspection, and low inference time.
+5. **Bonus:** Physics-informed modeling.
+
+## Work Division for a 4-Person Team
+
+### Member 1: Data Engineer (Data Pipeline & Geospatial Prep)
+**Focus:** The top half of the workflow.
+- **Tasks:**
+  - Write scripts to download and process Landsat 9 (B2, B3, B4, B10).
+  - Use `GDAL`, `Rasterio`, and `tifffile` to merge RGB bands.
+  - Implement precise downscaling logic (3.3x for 100m, 6.7x for 200m).
+  - Build the patch extraction pipeline ensuring pixel-perfect spatial alignment between 200m TIR, 100m TIR, and 100m 
+    RGB patches.
+  - Create PyTorch/TensorFlow dataloaders that yield `(TIR_200m, TIR_100m, RGB_100m)` patch tuples.
+
+### Member 2: Deep Learning Engineer (Super-Resolution Model)
+**Focus:** The right-side workflow branch.
+- **Tasks:**
+  - Design and train the SR model to upscale 200m TIR to 100m TIR.
+  - Experiment with models (e.g., SRCNN, ESRGAN, or SwinIR) while keeping an eye on the "low inference time" preference.
+  - Optimize using Structural Similarity (SSIM) and Peak Signal-to-Noise Ratio (PSNR) as the main metrics.
+  - Ensure the output tensor matches the exact distribution expected by the Colorization model.
+
+### Member 3: Deep Learning Engineer (Colorization Model)
+**Focus:** The final stage combining SR output and RGB targets.
+- **Tasks:**
+  - Design and train the Image-to-Image translation model (e.g., Pix2Pix, CycleGAN, or a lightweight Diffusion model) 
+    to map 100m TIR to 100m RGB.
+  - Focus heavily on Fréchet Inception Distance (FID) to ensure realism.
+  - Perform qualitative visual inspections to minimize "hallucinations" (e.g., coloring a road as a river).
+
+### Member 4: Team Lead / MLOps / Physics-Informed Specialist
+**Focus:** End-to-end integration, evaluation, and the Bonus objective.
+- **Tasks:**
+  - Integrate Data -> SR Model -> Colorization Model into a seamless inference pipeline.
+  - Build the automated evaluation script computing PSNR, SSIM, FID, and measuring inference time per tile.
+  - **Bonus (Physics-Informed Modeling):** Research and implement physical constraints. For example, use Plank's Law 
+    or thermal emissivity properties of different materials (water vs. concrete) as a custom physics loss function to guide 
+    the networks and reduce hallucinations.
+  - Oversee the overall architecture to ensure strict adherence to the jury's flowchart.
+
+## Next Steps to Start
+1. Set up a shared Git repository with the required libraries (`GDAL`, `Rasterio`, `OpenCV`, etc.).
+2. Define the exact folder structure and data formats for the patches.
+3. Have Member 1 generate a small "dummy" dataset so Members 2, 3, and 4 can start writing model architecture and evaluation 
+   scripts immediately in parallel.
