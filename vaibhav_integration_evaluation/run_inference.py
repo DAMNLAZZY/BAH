@@ -7,37 +7,31 @@ import torch.nn.functional as F
 from evaluate import calculate_psnr, calculate_ssim
 
 
-# ============================================================
-# PLACEHOLDER MODELS
-# Replace these with Samruddhi's and Jay's real model classes
-# once they share their model.py files. Everything below this
-# section (the pipeline logic) will NOT need to change.
-# ============================================================
 
 class DummySuperResolutionModel(nn.Module):
     """Placeholder for Samruddhi's model: 200m TIR -> 100m TIR"""
     def forward(self, x):
-        # Simple 2x upscale as a stand-in for real super-resolution
+       
         return F.interpolate(x, scale_factor=2, mode="bilinear", align_corners=False)
 
 
 class DummyColorizationModel(nn.Module):
     """Placeholder for Jay's model: 100m TIR -> 100m RGB"""
     def forward(self, x):
-        # Fake colorization: just repeat the single channel into 3 channels
+        
         return x.repeat(1, 3, 1, 1)
 
 
-# ============================================================
+
 # PIPELINE
-# ============================================================
+
 
 def load_dummy_tir_image(size=128):
     """
     Simulates loading a raw 200m TIR satellite image.
     Later: replace this with rasterio.open(path).read()
     """
-    return torch.rand(1, 1, size, size)  # (batch, channel, H, W)
+    return torch.rand(1, 1, size, size)  
 
 
 def run_pipeline(tir_input: torch.Tensor, sr_model: nn.Module, color_model: nn.Module) -> dict:
@@ -66,22 +60,22 @@ def run_pipeline(tir_input: torch.Tensor, sr_model: nn.Module, color_model: nn.M
 if __name__ == "__main__":
     print("Running end-to-end inference pipeline (with dummy models)...\n")
 
-    # Step 1: Load input
+   
     tir_input = load_dummy_tir_image(size=128)
     print(f"Input TIR shape: {tir_input.shape}")
 
-    # Step 2: Initialize models (swap these for real ones later)
+   
     sr_model = DummySuperResolutionModel()
     color_model = DummyColorizationModel()
 
-    # Step 3: Run pipeline
+   
     result = run_pipeline(tir_input, sr_model, color_model)
 
     print(f"Super-resolved TIR shape: {result['tir_100m'].shape}")
     print(f"Colorized RGB shape: {result['rgb_output'].shape}")
     print(f"Inference time: {result['inference_time_seconds']:.4f} seconds\n")
 
-    # Step 4: Run evaluation metrics (comparing output to itself just to test code works)
+   
     tir_np = result["tir_100m"].squeeze().numpy()
     rgb_np = result["rgb_output"].squeeze().permute(1, 2, 0).numpy()
 
